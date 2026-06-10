@@ -70,6 +70,21 @@
     @media(max-width: 800px) {
       main { grid-template-columns: 1fr; }
     }
+    /* ESTILOS PARA LOS RETOS */
+    .contador-caracteres {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 4px;
+      text-align: right;
+      display: block;
+    }
+    .btn-peligro {
+      background: #b91c1c;
+      margin-top: 12px;
+    }
+    .btn-peligro:hover {
+      background: #991b1b;
+    }
   </style>
 </head>
 <body>
@@ -90,6 +105,7 @@
 
         <label for="mensaje">Mensaje</label>
         <textarea id="mensaje" name="mensaje" rows="5" placeholder="Escribe un mensaje..." required></textarea>
+        <span id="contador" class="contador-caracteres">0 caracteres</span>
 
         <button id="btnEnviar" type="submit">Enviar al backend</button>
       </form>
@@ -99,6 +115,7 @@
     <section class="card">
       <h2>Mensajes</h2>
       <button id="btnCargar">Cargar mensajes demo</button>
+      <button id="btnLimpiar" class="btn-peligro">Limpiar lista</button>
       <div id="listaMensajes"></div>
     </section>
   </main>
@@ -146,6 +163,14 @@
     }
 
     form.addEventListener("submit", async (event) => {
+      // RETO 2: Validación Frontend (< 10 caracteres) ---
+      const campoMensaje = document.getElementById("mensaje").value.trim();
+      if (campoMensaje.length < 10) {
+        event.preventDefault(); // Detiene el envío inmediatamente
+        mostrarEstado("El mensaje debe tener al menos 10 caracteres.", "error");
+        return;
+      }
+
       event.preventDefault();
       btnEnviar.disabled = true;
       btnEnviar.textContent = "Enviando...";
@@ -172,7 +197,13 @@
 
         mostrarEstado(result.message, "ok");
         renderMensaje(result.data);
+        
+        // RETO 4: Guardar en localStorage tras un envío exitoso ---
+        guardarMensajeEnLocalStorage(result.data);
+
         form.reset();
+        // Resetear el contador visual tras limpiar el formulario
+        document.getElementById("contador").textContent = "0 caracteres";
       } catch (error) {
         mostrarEstado(error.message, "error");
       } finally {
@@ -182,6 +213,45 @@
     });
 
     btnCargar.addEventListener("click", cargarMensajes);
+
+    // Referencias extras de los retos
+    const txtMensaje = document.getElementById("mensaje");
+    const contadorVisual = document.getElementById("contador");
+    const btnLimpiar = document.getElementById("btnLimpiar");
+
+    // Array en memoria para gestionar el localStorage de manera óptima
+    let mensajesLocales = JSON.parse(localStorage.getItem("mensajes_guardados")) || [];
+
+    // RETO 1: Lógica del Contador de caracteres ---
+    txtMensaje.addEventListener("input", () => {
+      const cantidad = txtMensaje.value.length;
+      contadorVisual.textContent = `${cantidad} caracteres`;
+    });
+
+    // RETO 3: Lógica para Limpiar la lista de la pantalla ---
+    btnLimpiar.addEventListener("click", () => {
+      listaMensajes.innerHTML = ""; // Vacía el contenedor visual
+      localStorage.removeItem("mensajes_guardados"); // Limpia el almacenamiento local
+      mensajesLocales = []; // Resetea el array en memoria
+      mostrarEstado("Lista de mensajes limpiada", "ok");
+    });
+
+    // RETO 4: Funciones para persistencia en localStorage ---
+    function guardarMensajeEnLocalStorage(nuevoMensaje) {
+      if (!nuevoMensaje.fecha) {
+        nuevoMensaje.fecha = new Date().toISOString();
+      }
+      mensajesLocales.push(nuevoMensaje);
+      localStorage.setItem("mensajes_guardados", JSON.stringify(mensajesLocales));
+    }
+
+    function cargarMensajesDeLocalStorage() {
+      if (mensajesLocales.length > 0) {
+        mensajesLocales.forEach(renderMensaje);
+      }
+    }
+
+    cargarMensajesDeLocalStorage();
   </script>
 </body>
 </html>
